@@ -1,6 +1,7 @@
 import { App as CapacitorApp } from "@capacitor/app";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { HashRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import AccountRequiredGate from "./components/AccountRequiredGate";
 import BibleAudioBar from "./components/BibleAudioBar";
 import BibleModeNav from "./components/BibleModeNav";
 import MobileNav from "./components/MobileNav";
@@ -17,7 +18,9 @@ import { PlayerProvider } from "./context/PlayerContext";
 import { SleepTimerProvider } from "./context/SleepTimerContext";
 import { SubscriptionProvider } from "./context/SubscriptionContext";
 import { ThemeProvider } from "./context/ThemeContext";
+import { useAuth } from "./context/useAuth";
 import { useKeyboardOpen } from "./hooks/useKeyboardOpen";
+import { isAnonymousAccessExpired } from "./lib/anonymousTrial";
 import { routeLoaders } from "./lib/routeLoaders";
 // Home is the initial route on every fresh load, so it stays a static
 // import — lazy-loading it would only add an extra async hop with no
@@ -80,10 +83,20 @@ const YoutubeImport = lazy(routeLoaders.youtubeImport);
 function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
   const isAuthRoute = location.pathname === "/auth";
   const isAdminRoute = location.pathname.startsWith("/admin");
   const isBibleRoute = location.pathname === "/bible";
   const isKeyboardOpen = useKeyboardOpen();
+  // 3 days of full access with no account at all (see lib/anonymousTrial.ts
+  // — there's no profile row to track this on without one), then an account
+  // is required. Exempts /auth itself (there'd be no way to actually sign
+  // up otherwise) and a short allowlist of public pages a blocked visitor
+  // should still be able to read; /admin/* already handles its own
+  // logged-out messaging in AdminLayout, so this never overrides that.
+  const isPublicExemptRoute = ["/privacy", "/terms", "/contact"].includes(location.pathname);
+  const mustCreateAccount =
+    !authLoading && !user && !isAuthRoute && !isAdminRoute && !isPublicExemptRoute && isAnonymousAccessExpired();
 
   // A share link's landing page (server/src/routes/share.ts) opens
   // mezmur://artist/<id> to jump straight into an already-installed app
@@ -102,6 +115,10 @@ function AppShell() {
       listener.then((handle) => handle.remove());
     };
   }, [navigate]);
+
+  if (mustCreateAccount) {
+    return <AccountRequiredGate />;
+  }
 
   const routes = (
     <Suspense fallback={null}>
