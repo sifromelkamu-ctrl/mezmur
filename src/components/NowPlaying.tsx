@@ -1,4 +1,5 @@
 import {
+  Check,
   ChevronDown,
   Heart,
   ImagePlus,
@@ -12,6 +13,7 @@ import {
   Play,
   Repeat,
   Repeat1,
+  Share2,
   Shuffle,
   SkipBack,
   SkipForward,
@@ -27,6 +29,7 @@ import { useTheme } from "../context/ThemeContext";
 import { useArtworkPalette } from "../hooks/useArtworkPalette";
 import { adminApi, type ArtworkFrame } from "../lib/api";
 import { emitArtworkChanged } from "../lib/artworkEvents";
+import { hapticImpact, hapticSuccess, hapticTap } from "../lib/haptics";
 import { hexToRgb, hslToRgb, rgbToHex, rgbToHsl } from "../utils/colorExtraction";
 import { formatDuration } from "../utils/format";
 import { renderWithAmharicStyle } from "../utils/scriptText";
@@ -176,7 +179,41 @@ export default function NowPlaying({ onClose }: NowPlayingProps) {
   const [uploadingCover, setUploadingCover] = useState(false);
   const [showArtworkEditor, setShowArtworkEditor] = useState(false);
   const [showMetadataEditor, setShowMetadataEditor] = useState(false);
+  const [justShared, setJustShared] = useState(false);
   const coverFileInputRef = useRef<HTMLInputElement>(null);
+
+  // Same deep-link + navigator.share + clipboard-fallback pattern
+  // ConcertDetail's own Share button already uses. Links to the track's
+  // album/artist page (whichever it actually has — a standalone single with
+  // no linked artist has neither) rather than a nonexistent per-track page,
+  // since individual tracks don't have their own route.
+  const handleShare = async () => {
+    if (!currentTrack) return;
+    const path = currentTrack.albumId
+      ? `/album/${currentTrack.albumId}`
+      : currentTrack.artistId
+        ? `/artist/${currentTrack.artistId}`
+        : "/";
+    const url = `${window.location.origin}${window.location.pathname}#${path}`;
+    const title = currentTrack.artistName ? `${currentTrack.title} — ${currentTrack.artistName}` : currentTrack.title;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, url });
+        hapticSuccess();
+        return;
+      } catch {
+        // user cancelled or share failed — fall through to clipboard copy
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setJustShared(true);
+      hapticSuccess();
+      setTimeout(() => setJustShared(false), 1800);
+    } catch {
+      // clipboard unavailable — silently ignore, same as Bible's own fallback
+    }
+  };
 
   // Admin-only, and only for a standalone Single — a track that belongs to
   // an album has no artwork of its own (Album Artwork Is Master Artwork:
@@ -509,7 +546,10 @@ export default function NowPlaying({ onClose }: NowPlayingProps) {
 
           <div className="flex items-center justify-between mb-6">
             <button
-              onClick={() => toggleFavorite(currentTrack)}
+              onClick={() => {
+                hapticTap();
+                toggleFavorite(currentTrack);
+              }}
               className={`flex flex-col items-center gap-1 ${isFavorite(currentTrack.id) ? "text-brand" : "text-white/70"} active:scale-90 transition-all`}
               aria-label={isFavorite(currentTrack.id) ? "Remove from Favorites" : "Add to Favorites"}
             >
@@ -528,6 +568,13 @@ export default function NowPlaying({ onClose }: NowPlayingProps) {
               aria-label="Sleep timer"
             >
               <Moon size={21} />
+            </button>
+            <button
+              onClick={handleShare}
+              className="flex flex-col items-center gap-1 text-white/70 hover:text-white active:scale-90 transition-all"
+              aria-label="Share"
+            >
+              {justShared ? <Check size={21} className="text-brand" /> : <Share2 size={21} />}
             </button>
           </div>
           {remainingLabel && <p className="text-center text-xs text-brand -mt-4 mb-5">{remainingLabel}</p>}
@@ -561,7 +608,10 @@ export default function NowPlaying({ onClose }: NowPlayingProps) {
               <SkipBack size={32} fill="currentColor" />
             </button>
             <button
-              onClick={togglePlay}
+              onClick={() => {
+                hapticImpact();
+                togglePlay();
+              }}
               className={`w-20 h-20 rounded-full bg-white flex items-center justify-center text-black active:scale-95 hover:scale-105 transition-all shadow-2xl ${
                 isPlaying ? "glow-pulse" : ""
               }`}

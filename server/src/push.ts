@@ -136,3 +136,24 @@ export async function notifyAdminsPush(payload: PushPayload): Promise<void> {
 export async function notifyUserPush(userId: string, payload: PushPayload): Promise<void> {
   await pushToUsers([userId], payload);
 }
+
+// Broadcasts to every subscribed device across every user — used for
+// admin-curated "new release" announcements (see routes/
+// adminFeaturedBanners.ts's POST /, fired when a banner is created enabled)
+// rather than every catalog change, so this stays a rare, noteworthy ping
+// instead of noise from routine imports. Same subscription-pruning as
+// notifyAdminsPush/notifyUserPush above, just not scoped to a user list.
+export async function notifyAllSubscribersPush(payload: PushPayload): Promise<void> {
+  if (!pushConfigured) return;
+  const subscriptions = await prisma.pushSubscription.findMany();
+  if (subscriptions.length === 0) return;
+
+  const staleEndpoints: string[] = [];
+  for (const sub of subscriptions) {
+    const result = await sendPush(sub, payload);
+    if (result === "gone") staleEndpoints.push(sub.endpoint);
+  }
+  if (staleEndpoints.length > 0) {
+    await prisma.pushSubscription.deleteMany({ where: { endpoint: { in: staleEndpoints } } });
+  }
+}

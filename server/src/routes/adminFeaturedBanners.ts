@@ -5,6 +5,7 @@ import { prisma } from "../prisma.js";
 import { uploadImageToStorage, upload } from "../upload.js";
 import { FEATURED_BANNER_ENTITY_TYPES, resolveFeaturedEntity, type ResolvedFeaturedEntity } from "../featuredBanners.js";
 import type { FeaturedBanner } from "../generated/prisma/client.js";
+import { notifyAllSubscribersPush } from "../push.js";
 
 // Admin-only management of the Home hero carousel's Featured Banner
 // collection — see src/featuredBanners.ts for the entity-resolution
@@ -73,6 +74,21 @@ router.post("/", async (req: AuthedRequest, res) => {
       displayOrder: (max._max.displayOrder ?? -1) + 1,
     },
   });
+
+  // "New release" announcement, tied to featuring something rather than
+  // every catalog change (an import batch can add hundreds of tracks) —
+  // this is the one curatorial action that already means "this is
+  // noteworthy enough to put in front of every listener". Fire-and-forget:
+  // notifyAllSubscribersPush swallows its own failures, so this never
+  // delays or fails the response the admin is waiting on.
+  if (banner.enabled) {
+    void notifyAllSubscribersPush({
+      title: "New on Mezmur",
+      body: `${entity.title} — ${entity.subtitle}`,
+      url: `/#/album/${parsed.data.entityId}`,
+    });
+  }
+
   res.status(201).json(toAdminBannerDTO(banner, entity));
 });
 
