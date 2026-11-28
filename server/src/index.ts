@@ -28,6 +28,7 @@ import tracksRouter from "./routes/tracks.js";
 import youtubeImportRouter from "./routes/youtubeImport.js";
 import { resumeAllInterrupted } from "./youtube/catalogWorker.js";
 import { resumeAllInterrupted as resumeAllInterruptedTelegram } from "./telegram/worker.js";
+import { startDailySongPushSchedule } from "./jobs/dailySong.js";
 import { startDailyVersePushSchedule } from "./jobs/dailyVerse.js";
 import { startPickedForYouPushSchedule } from "./jobs/pickedForYou.js";
 import { startYoutubeCookieHealthSchedule } from "./jobs/youtubeCookieHealth.js";
@@ -132,4 +133,5 @@ resumeAllInterruptedTelegram().catch((err) => {
 
 startDailyVersePushSchedule();
 startPickedForYouPushSchedule();
+startDailySongPushSchedule();
 startYoutubeCookieHealthSchedule();

@@ -53,6 +53,12 @@ services:
         sync: false
       - key: PICKED_FOR_YOU_EVENING_HOUR_UTC
         sync: false
+      # Optional. "Today's Song" — one actual track recommendation per user
+      # each morning (default 7 UTC — between the daily verse above and
+      # Picked for You's own morning slot, so no one gets three pushes back
+      # to back). See jobs/dailySong.ts.
+      - key: DAILY_SONG_PUSH_HOUR_UTC
+        sync: false
       # Optional. Telegram channel import — MTProto (teleproto/GramJS)
       # user-session credentials, so the server can read a public channel's
       # existing message history (the Bot API can't: a bot only sees
