@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import AVFoundation
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -7,7 +8,20 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // .playback (not the default .soloAmbient) is what actually keeps
+        // the WKWebView's <audio> element producing sound once the app
+        // backgrounds or the screen locks, and is what hands lock-screen/
+        // Control Center controls off to the navigator.mediaSession
+        // handlers PlayerContext.tsx already registers. Paired with
+        // UIBackgroundModes=["audio"] in Info.plist — that key keeps the
+        // process itself alive in the background; this is what makes the
+        // audio session type actually support playing through it.
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            print("Failed to configure AVAudioSession for background playback: \(error)")
+        }
         return true
     }
 

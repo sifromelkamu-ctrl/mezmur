@@ -24,6 +24,18 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- Without this, iOS suspends the WKWebView's <audio> element the
+	     moment the app backgrounds or the screen locks — music/Bible audio
+	     just stops. Paired with the AVAudioSession(.playback) activation in
+	     AppDelegate.swift: that's what tells the OS this audio is real
+	     foreground-equivalent media (and routes lock-screen/Control Center
+	     controls to the existing navigator.mediaSession handlers already
+	     wired up in PlayerContext.tsx), while this key is what's actually
+	     required to keep the process alive to produce it at all. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<!-- Custom URL scheme for deep links — a share link's landing page
 	     (server/src/routes/share.ts) opens mezmur://artist/<id> to jump
 	     straight into the app on a device that already has it installed,
