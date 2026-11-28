@@ -52,12 +52,12 @@ model Profile {
   role                  Role                  @default(user)
   createdAt             DateTime              @default(now())
 
-  // 30-day free-full-access window from signup — set once by the DB default
+  // 4-month free-full-access window from signup — set once by the DB default
   // below, never extended by application code today (a manual dashboard/SQL
   // edit is the only current way to comp someone extra trial time). After
   // this passes with no active subscription, playback is limited to
   // short previews (see PlayerContext.tsx).
-  trialEndsAt           DateTime              @default(dbgenerated("(now() + interval '30 days')"))
+  trialEndsAt           DateTime              @default(dbgenerated("(now() + interval '4 months')"))
   subscriptionStatus    SubscriptionStatus    @default(none)
   // Null until the user's first checkout attempt creates a Stripe customer
   // (kept even after a subscription lapses, so a returning customer reuses

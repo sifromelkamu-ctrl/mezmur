@@ -416,7 +416,7 @@ export interface ApiSubscriptionState {
   billingConfigured: boolean;
 }
 
-// Full lifecycle for the 30-day-free-trial-then-paid-subscription gate: a
+// Full lifecycle for the 4-month-free-trial-then-paid-subscription gate: a
 // cheap status check the player can poll before allowing full playback, and
 // two calls that just redirect the browser to Stripe's own hosted pages
 // (Checkout to subscribe, Billing Portal to manage/cancel) — no card data

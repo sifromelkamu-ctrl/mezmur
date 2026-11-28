@@ -3,7 +3,7 @@ import { subscriptionApi, type ApiSubscriptionState } from "../lib/api";
 import { useAuth } from "./useAuth";
 import { SubscriptionContext } from "./subscription-context-value";
 
-// Wraps the 30-day-free-trial-then-paid-subscription status the player
+// Wraps the 4-month-free-trial-then-paid-subscription status the player
 // gates full playback on. One shared fetch per signed-in session (rather
 // than every consumer — the paywall UI, Settings, PlayerContext — hitting
 // the endpoint independently), refetched whenever the signed-in user

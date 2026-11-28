@@ -76,7 +76,7 @@ export default function PreviewPaywallModal() {
   let body = "You've heard a 30-second preview. Subscribe for unlimited full-song playback.";
   if (isAnonymous) {
     title = "Sign up to keep listening";
-    body = "Create a free account for a 30-day trial with full access to every song, or subscribe directly.";
+    body = "Create a free account for a 4-month trial with full access to every song, or subscribe directly.";
   } else if (isPastDue) {
     title = "Payment needs attention";
     body = "Your last renewal payment failed — update your billing to keep listening to full songs.";
