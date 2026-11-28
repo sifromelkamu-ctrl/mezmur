@@ -20,6 +20,7 @@ import {
   Sun,
   UploadCloud,
   UserCircle2,
+  UserX,
   Clapperboard,
   X as XIcon,
 } from "lucide-react";
@@ -101,6 +102,86 @@ function ConfirmLogoutModal({ onCancel, onConfirm }: { onCancel: () => void; onC
             className="flex-1 py-2.5 rounded-full bg-accent-red text-white text-sm font-semibold"
           >
             Log out
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+// Styled identically to LogOutRow (destructive-red, no chevron) — a step
+// below it in the list since this is strictly the more consequential of
+// the two actions.
+function DeleteAccountRow({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-hover transition-colors text-left text-accent-red"
+    >
+      <span className="shrink-0">
+        <UserX size={20} />
+      </span>
+      <span className="flex-1 font-semibold text-sm">Delete account</span>
+    </button>
+  );
+}
+
+// Requires typing DELETE rather than just a second tap (unlike
+// ConfirmLogoutModal) — this is permanent (cancels any active
+// subscription, erases the account and everything tied to it server-side)
+// where logging out just ends the current session.
+function ConfirmDeleteAccountModal({
+  busy,
+  error,
+  onCancel,
+  onConfirm,
+}: {
+  busy: boolean;
+  error: string | null;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const [confirmText, setConfirmText] = useState("");
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto overscroll-y-contain p-4"
+      style={{
+        paddingTop: "max(1rem, env(safe-area-inset-top))",
+        paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
+      }}
+    >
+      <div className="fixed inset-0 bg-black/60" onClick={onCancel} />
+      <div className="relative bg-elevated rounded-2xl p-5 w-full max-w-md my-auto shadow-2xl">
+        <h3 className="text-base font-bold text-fg mb-1.5">Delete your account?</h3>
+        <p className="text-sm text-fg-muted mb-4">
+          This permanently erases your account, profile, playlists, and any active subscription. This can't be undone.
+        </p>
+        <label className="block text-xs font-semibold text-fg-muted mb-1.5">
+          Type <span className="font-bold text-fg">DELETE</span> to confirm
+        </label>
+        <input
+          value={confirmText}
+          onChange={(e) => setConfirmText(e.target.value)}
+          className="w-full px-3 py-2.5 rounded-lg bg-elevated-hover text-sm text-fg mb-2 focus:outline-none focus:ring-2 focus:ring-accent-red/40"
+          autoCapitalize="characters"
+          autoCorrect="off"
+        />
+        {error && <p className="text-xs text-accent-red mb-2">{error}</p>}
+        <div className="flex gap-2 mt-3">
+          <button
+            onClick={onCancel}
+            disabled={busy}
+            className="flex-1 py-2.5 rounded-full bg-elevated-hover text-sm font-semibold disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={onConfirm}
+            disabled={busy || confirmText.trim().toUpperCase() !== "DELETE"}
+            className="flex-1 py-2.5 rounded-full bg-accent-red text-white text-sm font-semibold disabled:opacity-40"
+          >
+            {busy ? "Deleting…" : "Delete account"}
           </button>
         </div>
       </div>
@@ -283,7 +364,7 @@ function SubscriptionSection({ onBack }: { onBack: () => void }) {
 export default function Settings() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout, updateName } = useAuth();
+  const { user, logout, updateName, deleteAccount } = useAuth();
   const {
     themeId,
     setThemeId,
@@ -311,7 +392,24 @@ export default function Settings() {
   const [nameDraft, setNameDraft] = useState("");
   const [savingName, setSavingName] = useState(false);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
+  const [confirmingDeleteAccount, setConfirmingDeleteAccount] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null);
   const currentLanguage = LANGUAGES.find((l) => l.id === language)?.nativeName ?? "English";
+
+  const handleDeleteAccount = async () => {
+    setDeletingAccount(true);
+    setDeleteAccountError(null);
+    try {
+      await deleteAccount();
+      setConfirmingDeleteAccount(false);
+      navigate("/", { replace: true });
+    } catch (err) {
+      setDeleteAccountError(err instanceof Error ? err.message : "Could not delete your account. Please try again.");
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
 
   const startEditName = () => {
     setNameDraft(user?.name ?? "");
@@ -741,7 +839,17 @@ export default function Settings() {
           <SettingsRow icon={<Info size={20} />} label="About" onClick={() => setSection("about")} />
           <SettingsRow icon={<MessageCircle size={20} />} label="Contact Us" onClick={() => navigate("/contact")} />
           <SettingsRow icon={<UploadCloud size={20} />} label="Upload Your Songs" onClick={() => navigate("/upload-songs")} />
+          <SettingsRow icon={<Info size={20} />} label="Privacy Policy" onClick={() => navigate("/privacy")} />
+          <SettingsRow icon={<Info size={20} />} label="Terms of Service" onClick={() => navigate("/terms")} />
           {user && <LogOutRow onClick={() => setConfirmingLogout(true)} />}
+          {user && (
+            <DeleteAccountRow
+              onClick={() => {
+                setDeleteAccountError(null);
+                setConfirmingDeleteAccount(true);
+              }}
+            />
+          )}
         </div>
 
         {user?.role === "admin" && (
@@ -793,6 +901,14 @@ export default function Settings() {
             setConfirmingLogout(false);
             logout();
           }}
+        />
+      )}
+      {confirmingDeleteAccount && (
+        <ConfirmDeleteAccountModal
+          busy={deletingAccount}
+          error={deleteAccountError}
+          onCancel={() => setConfirmingDeleteAccount(false)}
+          onConfirm={handleDeleteAccount}
         />
       )}
     </>

@@ -3,6 +3,8 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { requireAuth, type AuthedRequest } from "../middleware/auth.js";
 import { prisma } from "../prisma.js";
+import { stripe } from "../stripe.js";
+import { supabaseAdmin } from "../supabase.js";
 
 const router = Router();
 
@@ -180,6 +182,45 @@ router.post("/touch-login", requireAuth, async (req: AuthedRequest, res) => {
     res.json({ user: toPublicUser(profile) });
   } catch {
     res.status(500).json({ error: "Could not update login timestamp" });
+  }
+});
+
+// DELETE /api/auth/me — permanent self-service account deletion (required
+// by App Store Review Guideline 5.1.1(v): any app that supports account
+// creation must let someone delete it from inside the app, not just by
+// contacting support). Order matters: cancel billing first so deleting the
+// account can never leave someone still being charged for a service they
+// can no longer log into or manage; delete the profiles row second (Prisma
+// cascades every owned row — playlists, push subscriptions, song
+// submissions, audit log entries, user-owned artists, ... — see each
+// relation's onDelete in schema.prisma); delete the actual Supabase Auth
+// user last, since a profile can't be reloaded once it's gone but the auth
+// user could otherwise still complete a login against nothing.
+router.delete("/me", requireAuth, async (req: AuthedRequest, res) => {
+  const userId = req.userId!;
+  try {
+    const profile = await prisma.profile.findUnique({ where: { id: userId } });
+    if (!profile) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+
+    if (stripe && profile.stripeSubscriptionId) {
+      await stripe.subscriptions.cancel(profile.stripeSubscriptionId).catch((err) => {
+        console.error(`[auth] failed to cancel Stripe subscription for deleted account ${userId}:`, err);
+      });
+    }
+
+    await prisma.profile.delete({ where: { id: userId } });
+
+    await supabaseAdmin.auth.admin.deleteUser(userId).catch((err) => {
+      console.error(`[auth] profile row deleted but Supabase Auth user deletion failed for ${userId}:`, err);
+    });
+
+    res.status(204).send();
+  } catch (err) {
+    console.error("[auth] account deletion failed:", err);
+    res.status(500).json({ error: "Could not delete your account. Please try again or contact support." });
   }
 });
 

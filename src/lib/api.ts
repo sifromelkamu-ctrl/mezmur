@@ -313,6 +313,11 @@ export const authApi = {
   touchLogin: () => request<{ user: ApiUser }>("/auth/touch-login", { method: "POST" }),
   usernameAvailability: (username: string) =>
     request<UsernameAvailability>(`/auth/username-availability?username=${encodeURIComponent(username)}`),
+  // Permanent — cancels any active Stripe subscription, deletes the
+  // profile (and everything Prisma cascades from it), then the underlying
+  // Supabase Auth user itself. See the server route's own comment for why
+  // this exists (App Store Guideline 5.1.1(v)).
+  deleteAccount: () => request<void>("/auth/me", { method: "DELETE" }),
 };
 
 export interface ArtistMetadataInput {

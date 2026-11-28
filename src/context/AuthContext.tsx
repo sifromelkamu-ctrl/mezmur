@@ -97,6 +97,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  // The server has already deleted the account by the time this resolves —
+  // this just clears the now-meaningless local session rather than leaving
+  // the app sitting on a session for a profile that no longer exists.
+  const deleteAccount = useCallback(async () => {
+    await authApi.deleteAccount();
+    await supabase.auth.signOut();
+    setUser(null);
+  }, []);
+
   const clearError = useCallback(() => setError(null), []);
   const clearPasswordRecovery = useCallback(() => setIsPasswordRecovery(false), []);
 
@@ -112,6 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         updateName,
         refreshUser,
         logout,
+        deleteAccount,
         clearError,
       }}
     >

@@ -56,7 +56,9 @@ const CustomArtistDetail = lazy(routeLoaders.customArtistDetail);
 const Library = lazy(routeLoaders.library);
 const PlaylistDetail = lazy(routeLoaders.playlistDetail);
 const PodcastDetail = lazy(routeLoaders.podcastDetail);
+const Privacy = lazy(routeLoaders.privacy);
 const Recommended = lazy(routeLoaders.recommended);
+const Terms = lazy(routeLoaders.terms);
 const Search = lazy(routeLoaders.search);
 const SermonDetail = lazy(routeLoaders.sermonDetail);
 const Settings = lazy(routeLoaders.settings);
@@ -135,6 +137,8 @@ function AppShell() {
         <Route path="/admin/telegram-import" element={<TelegramImport />} />
         <Route path="/upload-songs" element={<UploadSongs />} />
         <Route path="/contact" element={<ContactUs />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
         <Route path="/playlist/:id" element={<PlaylistDetail />} />
         <Route path="/album/:id" element={<AlbumDetail />} />
         {/* Its own dedicated page (not AlbumDetail) — a Concert is still an
