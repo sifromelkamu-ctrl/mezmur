@@ -317,6 +317,13 @@ model Album {
   recordLabel String?
 
   @@index([artistId])
+  // GET /api/tracks (plain, unfiltered catalog listing) filters with
+  // NOT: { album: { albumType: "live" } } across a join against every row
+  // here — confirmed in production this request alone was taking ~10s
+  // against 2878 tracks while every other similarly-shaped query (trending,
+  // artists, albums) returned in ~300ms. No index existed on this column at
+  // all before.
+  @@index([albumType])
 }
 
 model Track {
@@ -405,6 +412,12 @@ model Track {
 
   @@index([artistId])
   @@index([albumId])
+  // Same GET /api/tracks slowness as Album.albumType above — isConcertSong
+  // is filtered directly on every row of this table with no index to use,
+  // and createdAt drives that same route's ORDER BY across all 2878+ rows
+  // with nothing to sort against either.
+  @@index([isConcertSong])
+  @@index([createdAt])
 }
 
 model Playlist {
