@@ -260,6 +260,22 @@
   --color-gold-glow: #e4c765;
 }
 
+/* Third appearance option, alongside Light and the original neutral-gray
+   Dark (now labeled "Gray" in Settings — see ThemeMode's own comment on why
+   its stored value stays "dark") — a true near-black for OLED screens and
+   anyone who wants the deepest possible dark. Same three-step surface
+   logic as the gray dark theme above (panel recedes, elevated/elevated
+   -hover lift), just the whole ramp shifted down near black. Text/border/
+   hover/gold/brand tokens are deliberately NOT redefined here — they
+   already read fine (if anything, with more contrast) against a darker
+   background, so only the surface tones themselves need to change. */
+:root.deep-dark {
+  --color-base: #0d0d0d;
+  --color-panel: #050505;
+  --color-elevated: #1c1c1c;
+  --color-elevated-hover: #2b2b2b;
+}
+
 /* Ties native form-control rendering (autofill colors, <select> popups,
    checkboxes, the text caret) to the app's own theme instead of the OS/
    browser default — without this, a browser can render those pieces of UI
@@ -340,6 +356,15 @@ input:-webkit-autofill:focus {
   --color-border: rgba(0, 0, 0, 0.1);
   --color-hover: rgba(0, 0, 0, 0.06);
   --color-hover-strong: rgba(0, 0, 0, 0.1);
+}
+/* Mirrors the main Deep Dark surface ramp above, same reasoning as the
+   neutral-gray mirroring .bible-scope already does for the "Gray" dark
+   mode — text/border/hover stay Bible-specific. */
+:root.deep-dark .bible-scope {
+  --color-base: #0d0d0d;
+  --color-panel: #050505;
+  --color-elevated: #1c1c1c;
+  --color-elevated-hover: #2b2b2b;
 }
 
 /* The admin website's own identity — deliberately cool and editorial where

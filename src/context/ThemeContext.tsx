@@ -85,7 +85,12 @@ const LEGACY_DEFAULT_IDS = new Set(["green", "royal", "purple", "emerald"]);
 // the whole-app color-customization option this file exists to add.
 export const CUSTOM_THEME_ID = "custom";
 
-export type ThemeMode = "dark" | "light";
+// "dark" is the internal value for what the UI now labels "Gray" (its
+// original and, until now, only dark option) — kept as-is rather than
+// renamed, so an existing stored mezmur:mode value of "dark" keeps meaning
+// exactly what it always has for anyone who already picked it. "deep-dark"
+// is the new true-near-black option, additive alongside it.
+export type ThemeMode = "dark" | "deep-dark" | "light";
 
 // Derives the dark/glow variants a picked-preset theme ships with by hand,
 // so a freely-chosen custom color gets the same "feels like one deliberate
@@ -117,6 +122,7 @@ function applyTheme(theme: AccentTheme) {
 
 function applyMode(mode: ThemeMode) {
   document.documentElement.classList.toggle("light", mode === "light");
+  document.documentElement.classList.toggle("deep-dark", mode === "deep-dark");
   // Native status bar (clock/network/battery row) content color has to be
   // set explicitly — it doesn't auto-adapt to page background the way a
   // browser's does. Overlay lets the app draw full-bleed behind it (same
@@ -124,6 +130,7 @@ function applyMode(mode: ThemeMode) {
   // reserving a solid bar; Style.Light/.Dark below is Capacitor's naming
   // for the *content* color, inverted from how it sounds — Dark means
   // light/white text for dark backgrounds, Light means dark/black text.
+  // Both dark variants (gray and deep) want the same light-text style.
   if (Capacitor.isNativePlatform()) {
     StatusBar.setOverlaysWebView({ overlay: true });
     StatusBar.setStyle({ style: mode === "light" ? Style.Light : Style.Dark });

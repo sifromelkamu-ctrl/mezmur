@@ -13,6 +13,7 @@ import {
   MessageCircle,
   Mic2,
   Moon,
+  MoonStar,
   Palette,
   Pencil,
   Send,
@@ -527,23 +528,12 @@ export default function Settings() {
         <SectionHeader title="Appearance" onBack={() => setSection(null)} />
         <div className="flex flex-col gap-6">
           <div className="bg-elevated rounded-lg p-4">
-            <p className="text-sm font-semibold mb-1">Light / Dark</p>
-            <p className="text-sm text-fg-muted mb-4">Choose a light or dark background for the whole app.</p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setMode("dark")}
-                className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-semibold border transition-colors ${
-                  mode === "dark"
-                    ? "bg-white text-black border-transparent"
-                    : "border-border text-fg-muted hover:text-fg"
-                }`}
-              >
-                <Moon size={16} />
-                Dark
-              </button>
+            <p className="text-sm font-semibold mb-1">Appearance</p>
+            <p className="text-sm text-fg-muted mb-4">Choose a background style for the whole app.</p>
+            <div className="flex gap-2">
               <button
                 onClick={() => setMode("light")}
-                className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-semibold border transition-colors ${
+                className={`flex-1 flex flex-col items-center justify-center gap-1.5 px-2 py-3 rounded-lg text-sm font-semibold border transition-colors ${
                   mode === "light"
                     ? "bg-white text-black border-transparent shadow"
                     : "border-border text-fg-muted hover:text-fg"
@@ -551,6 +541,28 @@ export default function Settings() {
               >
                 <Sun size={16} />
                 Light
+              </button>
+              <button
+                onClick={() => setMode("dark")}
+                className={`flex-1 flex flex-col items-center justify-center gap-1.5 px-2 py-3 rounded-lg text-sm font-semibold border transition-colors ${
+                  mode === "dark"
+                    ? "bg-white text-black border-transparent"
+                    : "border-border text-fg-muted hover:text-fg"
+                }`}
+              >
+                <Moon size={16} />
+                Gray
+              </button>
+              <button
+                onClick={() => setMode("deep-dark")}
+                className={`flex-1 flex flex-col items-center justify-center gap-1.5 px-2 py-3 rounded-lg text-sm font-semibold border transition-colors ${
+                  mode === "deep-dark"
+                    ? "bg-white text-black border-transparent"
+                    : "border-border text-fg-muted hover:text-fg"
+                }`}
+              >
+                <MoonStar size={16} />
+                Deep Dark
               </button>
             </div>
           </div>
@@ -821,7 +833,7 @@ export default function Settings() {
           <SettingsRow
             icon={<Palette size={20} />}
             label="Appearance"
-            value={mode === "light" ? "Light" : "Dark"}
+            value={mode === "light" ? "Light" : mode === "deep-dark" ? "Deep Dark" : "Gray"}
             onClick={() => setSection("appearance")}
           />
           <SettingsRow
