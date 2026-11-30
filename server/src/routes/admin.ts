@@ -20,6 +20,7 @@ import type { SpotifySyncMode, ArtistSyncProgress, ArtistSyncSummary } from "../
 import { Prisma } from "../generated/prisma/client.js";
 import { normalizeForMatch } from "../artwork/matching.js";
 import { createAudioUploadTarget, findOrCreateArtist, findOrCreateAlbum, resolveAudioUploadResult } from "../catalogImport/shared.js";
+import { createAudioPlaybackUrl, r2Configured } from "../storage/r2.js";
 import { notifyUserPush } from "../push.js";
 
 const router = Router();
@@ -524,6 +525,10 @@ router.post("/contact-messages/:id/reply", async (req: AuthedRequest, res) => {
 // routes/submissions.ts for the public submit endpoint) ---
 
 // GET /api/admin/submissions - newest first, optional ?status= filter.
+// An R2-backed track's audioUrl is always null in the DB (see
+// SongSubmissionTrack.audioUrl's doc comment) — resolved here into a
+// freshly-signed playback URL so the client-facing shape never changes and
+// the review page's <audio src> keeps working exactly as it always has.
 router.get("/submissions", async (req: AuthedRequest, res) => {
   const status = typeof req.query.status === "string" ? req.query.status : undefined;
   const submissions = await prisma.songSubmission.findMany({
@@ -531,7 +536,18 @@ router.get("/submissions", async (req: AuthedRequest, res) => {
     orderBy: { createdAt: "desc" },
     include: { tracks: { orderBy: { position: "asc" } }, profile: { select: { email: true, name: true } } },
   });
-  res.json({ submissions });
+  const resolved = await Promise.all(
+    submissions.map(async (s) => ({
+      ...s,
+      tracks: await Promise.all(
+        s.tracks.map(async (t) => ({
+          ...t,
+          audioUrl: t.audioStorageKey && r2Configured ? await createAudioPlaybackUrl(t.audioStorageKey) : t.audioUrl,
+        }))
+      ),
+    }))
+  );
+  res.json({ submissions: resolved });
 });
 
 // POST /api/admin/submissions/:id/approve - creates the real catalog rows
@@ -580,7 +596,8 @@ router.post("/submissions/:id/approve", async (req: AuthedRequest, res) => {
         artistId: artist.id,
         albumId,
         trackNumber: albumId ? track.position + 1 : undefined,
-        audioUrl: track.audioUrl,
+        audioUrl: track.audioUrl ?? undefined,
+        audioStorageKey: track.audioStorageKey ?? undefined,
         // Album Artwork Is Master Artwork: an album track never gets its own
         // coverUrl, same rule every other import pipeline follows.
         coverUrl: albumId ? undefined : (track.artworkUrl ?? undefined),

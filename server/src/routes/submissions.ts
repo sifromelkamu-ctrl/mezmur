@@ -1,11 +1,10 @@
-import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { requireAuth, type AuthedRequest } from "../middleware/auth.js";
 import { prisma } from "../prisma.js";
-import { supabaseAdmin } from "../supabase.js";
 import { upload, uploadImageToStorage } from "../upload.js";
 import { notifyAdminsPush, notifyUserPush } from "../push.js";
+import { createAudioUploadTarget, resolveAudioUploadResult } from "../catalogImport/shared.js";
 
 const router = Router();
 
@@ -22,26 +21,20 @@ const audioUploadUrlSchema = z.object({
 });
 
 // POST /api/submissions/upload-audio-url — mints a one-time signed upload
-// URL for one song's audio, same "browser uploads straight to Supabase,
-// never through this server's memory" pattern as admin.ts's
-// /upload-track. Called once per track before the final POST /api/submissions
-// (which only ever receives URLs, never raw file bytes).
+// URL for one song's audio, same "browser uploads straight to storage,
+// never through this server's memory" pattern as admin.ts's /upload-track,
+// and the same createAudioUploadTarget choke point that picks R2 or
+// Supabase so every audio-uploading call site in the app agrees on which.
+// Called once per track before the final POST /api/submissions (which only
+// ever receives a provider+key reference, never raw file bytes).
 router.post("/upload-audio-url", async (req: AuthedRequest, res) => {
   const parsed = audioUploadUrlSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid input" });
     return;
   }
-  const ext = parsed.data.fileExt ? (parsed.data.fileExt.startsWith(".") ? parsed.data.fileExt : `.${parsed.data.fileExt}`) : ".mp3";
-  const path = `${randomUUID()}${ext}`;
-
-  const { data: signed, error: signError } = await supabaseAdmin.storage.from("audio-tracks").createSignedUploadUrl(path);
-  if (signError || !signed) {
-    res.status(500).json({ error: signError?.message ?? "Could not create upload URL" });
-    return;
-  }
-  const { data: publicUrlData } = supabaseAdmin.storage.from("audio-tracks").getPublicUrl(path);
-  res.json({ signedUrl: signed.signedUrl, publicUrl: publicUrlData.publicUrl });
+  const target = await createAudioUploadTarget(parsed.data.fileExt);
+  res.json({ signedUrl: target.signedUrl, provider: target.provider, key: target.key });
 });
 
 // POST /api/submissions/upload-image — artist photo, album art, or single
@@ -60,9 +53,18 @@ router.post("/upload-image", upload.single("image"), async (req: AuthedRequest, 
   }
 });
 
+// What /upload-audio-url handed back, round-tripped through the client —
+// resolveAudioUploadResult turns this into the audioUrl/audioStorageKey
+// pair the track row actually saves (see SongSubmissionTrack.audioUrl's doc
+// comment in schema.prisma for why it's a pair, not just a URL).
+const audioRefSchema = z.object({
+  provider: z.enum(["r2", "supabase"]),
+  key: z.string().min(1),
+});
+
 const trackSchema = z.object({
   title: z.string().trim().min(1).max(200),
-  audioUrl: z.string().url(),
+  audio: audioRefSchema,
   // Single-only — see SongSubmissionTrack.artworkUrl in schema.prisma.
   artworkUrl: z.string().url().optional(),
 });
@@ -110,7 +112,7 @@ router.post("/", async (req: AuthedRequest, res) => {
         create: tracks.map((t, i) => ({
           title: t.title,
           position: i,
-          audioUrl: t.audioUrl,
+          ...resolveAudioUploadResult(t.audio),
           artworkUrl: type === "single" ? t.artworkUrl : undefined,
         })),
       },

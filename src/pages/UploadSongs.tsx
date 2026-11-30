@@ -216,13 +216,17 @@ export default function UploadSongs() {
         albumCoverUrl = (await submissionsApi.uploadImage(albumCover)).url;
       }
 
-      const uploadedTracks: { title: string; audioUrl: string; artworkUrl?: string }[] = [];
+      const uploadedTracks: {
+        title: string;
+        audio: { provider: "r2" | "supabase"; key: string };
+        artworkUrl?: string;
+      }[] = [];
       for (let i = 0; i < tracks.length; i++) {
         const draft = tracks[i];
         setProgress(tracks.length > 1 ? `Uploading song ${i + 1} of ${tracks.length}…` : "Uploading song…");
         const dotIndex = draft.audio!.name.lastIndexOf(".");
         const ext = dotIndex !== -1 ? draft.audio!.name.slice(dotIndex) : undefined;
-        const { signedUrl, publicUrl } = await submissionsApi.requestAudioUploadUrl(ext);
+        const { signedUrl, provider, key } = await submissionsApi.requestAudioUploadUrl(ext);
         await submissionsApi.putAudioFile(signedUrl, draft.audio!);
 
         let artworkUrl: string | undefined;
@@ -230,7 +234,7 @@ export default function UploadSongs() {
           setProgress("Uploading artwork…");
           artworkUrl = (await submissionsApi.uploadImage(draft.artwork)).url;
         }
-        uploadedTracks.push({ title: draft.title.trim(), audioUrl: publicUrl, artworkUrl });
+        uploadedTracks.push({ title: draft.title.trim(), audio: { provider, key }, artworkUrl });
       }
 
       setProgress("Submitting…");

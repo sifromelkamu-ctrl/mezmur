@@ -165,7 +165,7 @@ export default function AdminSubmissions() {
                   <div key={t.id} className="flex items-center gap-2">
                     <span className="text-xs text-fg-subtle w-5 shrink-0 text-right">{i + 1}.</span>
                     <span className="text-xs truncate w-28 shrink-0">{t.title}</span>
-                    <audio controls src={t.audioUrl} className="h-8 flex-1 min-w-0" />
+                    <audio controls src={t.audioUrl ?? undefined} className="h-8 flex-1 min-w-0" />
                   </div>
                 ))}
               </div>

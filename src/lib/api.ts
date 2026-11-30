@@ -1097,7 +1097,10 @@ export interface ApiSubmissionTrack {
   id: string;
   title: string;
   position: number;
-  audioUrl: string;
+  // Always resolved to a ready-to-play URL by GET /admin/submissions (an
+  // R2-backed track's URL is minted fresh server-side) — null only if R2 got
+  // unconfigured after the track was uploaded. See AdminSubmissions.tsx.
+  audioUrl: string | null;
   artworkUrl: string | null;
   createdTrackId: string | null;
 }
@@ -1126,11 +1129,12 @@ export interface ApiSubmission {
 // attaches a bearer token automatically whenever a session exists.
 export const submissionsApi = {
   // Mints a one-time signed upload URL for one song's audio (same "browser
-  // uploads straight to Supabase, never through our server" pattern as
-  // adminApi.uploadTrack/putAudioFile) — call once per track, PUT the file
-  // to signedUrl, then pass publicUrl along in submit()'s tracks array.
+  // uploads straight to storage, never through our server" pattern as
+  // adminApi.uploadTrack/putAudioFile, picking R2 or Supabase the same way)
+  // — call once per track, PUT the file to signedUrl, then pass {provider,
+  // key} along in submit()'s tracks array exactly as returned here.
   requestAudioUploadUrl: (fileExt?: string) =>
-    request<{ signedUrl: string; publicUrl: string }>("/submissions/upload-audio-url", {
+    request<{ signedUrl: string; provider: "r2" | "supabase"; key: string }>("/submissions/upload-audio-url", {
       method: "POST",
       body: JSON.stringify({ fileExt }),
     }),
@@ -1155,7 +1159,7 @@ export const submissionsApi = {
     albumCoverUrl?: string;
     submitterNote?: string;
     confirmRights: true;
-    tracks: { title: string; audioUrl: string; artworkUrl?: string }[];
+    tracks: { title: string; audio: { provider: "r2" | "supabase"; key: string }; artworkUrl?: string }[];
   }) => request<{ submission: ApiSubmission }>("/submissions", { method: "POST", body: JSON.stringify(input) }),
   mine: () => request<{ submissions: ApiSubmission[] }>("/submissions/mine"),
 };

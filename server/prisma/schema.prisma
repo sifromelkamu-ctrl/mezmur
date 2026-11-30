@@ -228,7 +228,14 @@ model SongSubmissionTrack {
   submission   SongSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   title        String
   position     Int
-  audioUrl     String
+  // Exactly one of audioUrl/audioStorageKey is set, same split as
+  // Track.audioStorageKey — Supabase uploads get a public audioUrl, R2
+  // uploads get a key instead (no permanent public URL, by the same
+  // anti-hotlinking design as the main catalog). The admin review list
+  // resolves a signed playback URL from the key on the fly; see
+  // routes/admin.ts's GET /submissions.
+  audioUrl        String?
+  audioStorageKey String?
   // Single-only — an approved album track's artwork always mirrors its
   // album's cover ("Album Artwork Is Master Artwork", same rule the rest of
   // the catalog follows), so only a submitted single ever sets this.

@@ -81,7 +81,14 @@ export async function createAudioUploadTarget(fileExt = ".mp3", attempts = 7): P
 // playback always goes through the signed GET.../:id/play endpoint instead
 // (see routes/tracks.ts). Supabase: audioUrl only, exactly as it's always
 // worked, via the same getPublicUrl call this replaced.
-export function resolveAudioUploadResult(target: AudioUploadTarget): { audioUrl?: string; audioStorageKey?: string } {
+//
+// Only needs provider+key, not the full AudioUploadTarget (signedUrl is
+// irrelevant once the upload itself is done) — lets a caller reconstruct
+// this from data a client submitted in a later, separate request (see
+// routes/submissions.ts), without a meaningless placeholder signedUrl.
+export function resolveAudioUploadResult(
+  target: Pick<AudioUploadTarget, "provider" | "key">
+): { audioUrl?: string; audioStorageKey?: string } {
   if (target.provider === "r2") return { audioStorageKey: target.key };
   const { data } = supabaseAdmin.storage.from("audio-tracks").getPublicUrl(target.key);
   return { audioUrl: data.publicUrl };
