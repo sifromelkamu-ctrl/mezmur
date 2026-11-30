@@ -13,6 +13,7 @@ const MEDIA_KIND_LABEL: Record<string, string> = {
   album_cover: "Album art",
   artist_photo: "Artist photo",
   playlist_cover: "Playlist cover",
+  banner_image: "Banner image",
 };
 
 function formatBytes(bytes: number): string {

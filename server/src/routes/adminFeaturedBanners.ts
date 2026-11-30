@@ -154,7 +154,10 @@ router.delete("/:id/image", async (req: AuthedRequest, res) => {
     res.status(404).json({ error: "Banner not found" });
     return;
   }
-  const updated = await prisma.featuredBanner.update({ where: { id: banner.id }, data: { bannerImageUrl: null } });
+  const updated = await prisma.featuredBanner.update({
+    where: { id: banner.id },
+    data: { bannerImageUrl: null, bannerImageStorageKey: null },
+  });
   const entity = await resolveFeaturedEntity(updated.entityType, updated.entityId);
   res.json(toAdminBannerDTO(updated, entity));
 });

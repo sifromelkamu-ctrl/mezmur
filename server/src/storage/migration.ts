@@ -166,6 +166,24 @@ export async function discoverPendingMedia(): Promise<{ discovered: number }> {
     });
   }
 
+  // A banner's own custom override image (independent of the entity's own
+  // cover — see FeaturedBanner.bannerImageUrl's doc comment) was the one
+  // media field this scan never looked at, so a banner with a custom image
+  // set before the R2 migration stayed stuck on Supabase forever even after
+  // the underlying album/artist/etc. had already migrated.
+  const banners = await prisma.featuredBanner.findMany({
+    where: { bannerImageUrl: { not: null }, bannerImageStorageKey: null },
+    select: { id: true, bannerImageUrl: true },
+  });
+  for (const b of banners) {
+    found.push({
+      mediaKind: "banner_image",
+      entityId: b.id,
+      sourceUrl: b.bannerImageUrl!,
+      destinationKey: `artwork/banners/${b.id}${extFromUrl(b.bannerImageUrl!, ".jpg")}`,
+    });
+  }
+
   // createMany + skipDuplicates rather than a per-item upsert loop: one
   // round-trip instead of N, and `count` is the DB's own authoritative
   // count of rows actually inserted — no reliance on comparing
@@ -208,6 +226,12 @@ async function updateEntityStorageKey(mediaKind: MediaKind, entityId: string, ke
       return;
     case "playlist_cover":
       await prisma.playlist.update({ where: { id: entityId }, data: { coverStorageKey: key, coverUrl: publicUrl } });
+      return;
+    case "banner_image":
+      await prisma.featuredBanner.update({
+        where: { id: entityId },
+        data: { bannerImageStorageKey: key, bannerImageUrl: publicUrl },
+      });
       return;
   }
 }

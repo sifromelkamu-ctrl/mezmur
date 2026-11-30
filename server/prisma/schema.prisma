@@ -594,6 +594,13 @@ model FeaturedBanner {
   // means "no custom banner image set", in which case callers fall back to
   // the entity's own cover image at render time.
   bannerImageUrl String?
+  // See Artist.photoStorageKey for the contract — same idea, for
+  // bannerImageUrl. Without this, a banner's own custom image was the one
+  // media field the Supabase->R2 migration scan never looked at (it only
+  // ever queried Track/Album/Artist/Playlist), so a banner with a custom
+  // image set before the R2 migration stayed stuck on Supabase forever even
+  // after everything else migrated — see storage/migration.ts.
+  bannerImageStorageKey String?
 
   // Optional overrides of the entity's own display fields — null means "use
   // the entity's own title/artist name" at render time.
@@ -774,6 +781,7 @@ enum MediaKind {
   album_cover
   artist_photo
   playlist_cover
+  banner_image
 }
 
 enum MediaMigrationStatus {
