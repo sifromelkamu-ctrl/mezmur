@@ -41,8 +41,8 @@ export default function Topbar() {
   const isAdminOrSettingsPage = /^\/(settings|admin|upload-songs|contact)(\/|$)/.test(location.pathname);
   const { user } = useAuth();
   const { t } = useLanguage();
-  const { avatarColorId } = useTheme();
-  const avatarColor = getAvatarColor(avatarColorId);
+  const { avatarColorId, avatarCustomColor } = useTheme();
+  const avatarColor = getAvatarColor(avatarColorId, avatarCustomColor);
 
   // Home renders its own header (greeting, notification bell, avatar) —
   // same reasoning as Library/Bible above. Previously Topbar still

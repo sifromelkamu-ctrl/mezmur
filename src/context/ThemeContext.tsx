@@ -1,7 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { shade } from "../utils/colorExtraction";
+import { hexToRgb, rgbToHsl, shade } from "../utils/colorExtraction";
 
 export interface AccentTheme {
   id: string;
@@ -11,19 +11,13 @@ export interface AccentTheme {
   brandGlow: string;
 }
 
+// Trimmed to exactly three curated presets plus the always-available Custom
+// picker (CUSTOM_THEME_ID, handled separately below) — simpler than offering
+// a wall of swatches, and these three were the standouts (a jewel-tone
+// purple/emerald/teal spread) from the larger set this used to be.
 export const ACCENT_THEMES: AccentTheme[] = [
   { id: "purple", name: "Royal Purple", brand: "#7c5cff", brandDark: "#5b3fe0", brandGlow: "#a78bfa" },
-  { id: "cyan", name: "Electric Cyan", brand: "#31d7ff", brandDark: "#0ea5c7", brandGlow: "#7ee8ff" },
-  { id: "gold", name: "Soft Gold", brand: "#f3c969", brandDark: "#c9a34a", brandGlow: "#ffe3a3" },
-  { id: "crimson", name: "Crimson", brand: "#e0483c", brandDark: "#b91c1c", brandGlow: "#f87171" },
-  // Jewel-tone additions — deeper/richer mid-tones than the originals above
-  // (rather than pastel), both so they read as more "premium" and so they
-  // still hold up as plain text (nav labels, filter pills) on a light
-  // background, not just as icon-on-color fills.
   { id: "emerald", name: "Deep Emerald", brand: "#059669", brandDark: "#047857", brandGlow: "#34d399" },
-  { id: "sapphire", name: "Sapphire Blue", brand: "#2563eb", brandDark: "#1d4ed8", brandGlow: "#60a5fa" },
-  { id: "rose", name: "Rose Quartz", brand: "#db2777", brandDark: "#9d174d", brandGlow: "#f9a8d4" },
-  { id: "copper", name: "Burnt Copper", brand: "#c2410c", brandDark: "#7c2d12", brandGlow: "#fb923c" },
   // Promoted from a hand-picked custom color to a named preset — dark/glow
   // derived the same way a custom pick's are (see resolveAccentTheme's
   // CUSTOM_THEME_ID branch: shade(base, 0.38, 1.05) / shade(base, 0.72, 0.85))
@@ -38,31 +32,49 @@ export interface AvatarColorOption {
   color: string;
 }
 
-// The "M" logo circle's own color, independent of the app's accent theme —
-// a user might run a Crimson accent but still want their own avatar mark to
-// stay a plain white. White is the default; the rest reuse the accent
-// palette's hues so the two pickers feel like one coherent color system.
-export const AVATAR_COLOR_OPTIONS: AvatarColorOption[] = [
-  { id: "white", name: "White", color: "#ffffff" },
-  ...ACCENT_THEMES.map((t) => ({ id: t.id, name: t.name, color: t.brand })),
-];
+// Selecting this "theme" (for the accent, Now Playing, or avatar picker)
+// means that picker's color comes from the user's own picked hex instead of
+// one of its curated presets above.
+export const CUSTOM_THEME_ID = "custom";
 
-// Resolves an avatarColorId to a background + a legible mark color on top
-// of it — every option here is either white or a saturated brand hue, so a
-// simple "white bg gets dark text, everything else gets white text" rule
-// covers all of them without needing real contrast math.
-export function getAvatarColor(id: string): { background: string; text: string } {
-  const option = AVATAR_COLOR_OPTIONS.find((o) => o.id === id) ?? AVATAR_COLOR_OPTIONS[0];
-  return { background: option.color, text: option.id === "white" ? "#1f1a17" : "#ffffff" };
+// The "M" logo circle's own color, independent of the app's accent theme —
+// a user might run an Ocean Teal accent but still want their own avatar mark
+// in Royal Purple. Reuses the same three presets as the accent/Now Playing
+// pickers (plus its own Custom color below) so all three color pickers in
+// Settings feel like one coherent, equally-simple system.
+export const AVATAR_COLOR_OPTIONS: AvatarColorOption[] = ACCENT_THEMES.map((t) => ({
+  id: t.id,
+  name: t.name,
+  color: t.brand,
+}));
+
+// Resolves an avatarColorId (+ the live custom hex, only read when the id is
+// CUSTOM_THEME_ID) to a background + a legible mark color on top of it. The
+// "white" id is DEFAULT_AVATAR_COLOR_ID's sentinel for "never touched this
+// setting" — kept as a fallback here rather than a listed preset, so a fresh
+// install's avatar mark still renders exactly as it always has.
+export function getAvatarColor(id: string, customColor: string = "#ffffff"): { background: string; text: string } {
+  if (id === CUSTOM_THEME_ID) {
+    const [, , lightness] = rgbToHsl(hexToRgb(customColor));
+    return { background: customColor, text: lightness > 0.6 ? "#1f1a17" : "#ffffff" };
+  }
+  const option = AVATAR_COLOR_OPTIONS.find((o) => o.id === id);
+  if (!option) return { background: "#ffffff", text: "#1f1a17" };
+  return { background: option.color, text: "#ffffff" };
 }
 
 const STORAGE_KEY = "mezmur:accent-theme";
 const MODE_STORAGE_KEY = "mezmur:mode";
 const AVATAR_COLOR_STORAGE_KEY = "mezmur:avatar-color";
+const AVATAR_CUSTOM_COLOR_STORAGE_KEY = "mezmur:avatar-custom-color";
 const CUSTOM_COLOR_STORAGE_KEY = "mezmur:custom-accent-color";
 const NOW_PLAYING_THEME_STORAGE_KEY = "mezmur:now-playing-theme";
 const NOW_PLAYING_CUSTOM_COLOR_STORAGE_KEY = "mezmur:now-playing-custom-color";
 const DEFAULT_AVATAR_COLOR_ID = "white";
+// Matches DEFAULT_AVATAR_COLOR_ID's own white default — an install that picks
+// Custom starts from the same white the "M" mark has always had, rather than
+// jumping to some arbitrary hue.
+const DEFAULT_AVATAR_CUSTOM_COLOR = "#ffffff";
 const DEFAULT_THEME_ID = "ocean-teal";
 const DEFAULT_CUSTOM_COLOR = "#7c5cff";
 // Now Playing's color is deliberately independent of the app-wide accent
@@ -78,12 +90,6 @@ const DEFAULT_NOW_PLAYING_CUSTOM_COLOR = "#1cc4a3";
 // entirely; "purple" was the default from the 2026 premium rebrand; "emerald"
 // briefly replaced it before Ocean Teal became the default for everyone.
 const LEGACY_DEFAULT_IDS = new Set(["green", "royal", "purple", "emerald"]);
-
-// Selecting this "theme" means the app-wide accent (buttons, glows, Now
-// Playing background, everything else driven by --color-brand) comes from
-// the user's own picked hex instead of one of the curated ACCENT_THEMES —
-// the whole-app color-customization option this file exists to add.
-export const CUSTOM_THEME_ID = "custom";
 
 // "dark" is the internal value for what the UI now labels "Gray" (its
 // original and, until now, only dark option) — kept as-is rather than
@@ -144,6 +150,11 @@ interface ThemeContextValue {
   setMode: (mode: ThemeMode) => void;
   avatarColorId: string;
   setAvatarColorId: (id: string) => void;
+  // The custom avatar hex itself, and the setter that both stores it and
+  // switches avatarColorId to CUSTOM_THEME_ID — same pattern as the accent
+  // custom color below.
+  avatarCustomColor: string;
+  setAvatarCustomColor: (hex: string) => void;
   // The custom accent hex itself, and the setter that both stores it and
   // switches themeId to CUSTOM_THEME_ID so picking a color also selects it.
   customColor: string;
@@ -176,6 +187,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
   const [avatarColorId, setAvatarColorIdState] = useState<string>(
     () => localStorage.getItem(AVATAR_COLOR_STORAGE_KEY) ?? DEFAULT_AVATAR_COLOR_ID
+  );
+  const [avatarCustomColor, setAvatarCustomColorState] = useState<string>(
+    () => localStorage.getItem(AVATAR_CUSTOM_COLOR_STORAGE_KEY) ?? DEFAULT_AVATAR_CUSTOM_COLOR
   );
   const [customColor, setCustomColorState] = useState<string>(
     () => localStorage.getItem(CUSTOM_COLOR_STORAGE_KEY) ?? DEFAULT_CUSTOM_COLOR
@@ -216,6 +230,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setAvatarColorIdState(id);
   };
 
+  const setAvatarCustomColor = (hex: string) => {
+    localStorage.setItem(AVATAR_CUSTOM_COLOR_STORAGE_KEY, hex);
+    setAvatarCustomColorState(hex);
+    setAvatarColorId(CUSTOM_THEME_ID);
+  };
+
   const setCustomColor = (hex: string) => {
     localStorage.setItem(CUSTOM_COLOR_STORAGE_KEY, hex);
     setCustomColorState(hex);
@@ -242,6 +262,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         setMode,
         avatarColorId,
         setAvatarColorId,
+        avatarCustomColor,
+        setAvatarCustomColor,
         customColor,
         setCustomColor,
         resolvedTheme,

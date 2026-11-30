@@ -263,17 +263,23 @@
 /* Third appearance option, alongside Light and the original neutral-gray
    Dark (now labeled "Gray" in Settings — see ThemeMode's own comment on why
    its stored value stays "dark") — a true near-black for OLED screens and
-   anyone who wants the deepest possible dark. Same three-step surface
-   logic as the gray dark theme above (panel recedes, elevated/elevated
-   -hover lift), just the whole ramp shifted down near black. Text/border/
-   hover/gold/brand tokens are deliberately NOT redefined here — they
-   already read fine (if anything, with more contrast) against a darker
-   background, so only the surface tones themselves need to change. */
+   anyone who wants the deepest possible dark. Text/border/hover/gold/brand
+   tokens are deliberately NOT redefined here — they already read fine (if
+   anything, with more contrast) against a darker background, so only the
+   surface tones themselves need to change.
+   The base/panel -> elevated/elevated-hover jump is deliberately much
+   bigger than the gray theme's (+26/+18 here vs. +15/+15 there): the gray
+   theme's base (#333) is bright enough that a ~15-unit step already reads
+   clearly as "a different surface," but down near black the same small
+   step reads as barely-there (and risks washing out further to equal-
+   looking blacks on an OLED display's black crush) — cards need a much
+   bigger absolute jump to look lifted off the background instead of
+   blending into it. */
 :root.deep-dark {
-  --color-base: #0d0d0d;
-  --color-panel: #050505;
-  --color-elevated: #1c1c1c;
-  --color-elevated-hover: #2b2b2b;
+  --color-base: #0a0a0a;
+  --color-panel: #000000;
+  --color-elevated: #242424;
+  --color-elevated-hover: #363636;
 }
 
 /* Ties native form-control rendering (autofill colors, <select> popups,
@@ -361,10 +367,10 @@ input:-webkit-autofill:focus {
    neutral-gray mirroring .bible-scope already does for the "Gray" dark
    mode — text/border/hover stay Bible-specific. */
 :root.deep-dark .bible-scope {
-  --color-base: #0d0d0d;
-  --color-panel: #050505;
-  --color-elevated: #1c1c1c;
-  --color-elevated-hover: #2b2b2b;
+  --color-base: #0a0a0a;
+  --color-panel: #000000;
+  --color-elevated: #242424;
+  --color-elevated-hover: #363636;
 }
 
 /* The admin website's own identity — deliberately cool and editorial where

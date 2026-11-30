@@ -373,6 +373,8 @@ export default function Settings() {
     setMode,
     avatarColorId,
     setAvatarColorId,
+    avatarCustomColor,
+    setAvatarCustomColor,
     customColor,
     setCustomColor,
     nowPlayingThemeId,
@@ -690,13 +692,36 @@ export default function Settings() {
                     className="w-11 h-11 rounded-full flex items-center justify-center shadow-lg ring-1 ring-border group-hover:ring-2 group-hover:ring-fg-subtle transition-all"
                     style={{ backgroundColor: opt.color }}
                   >
-                    {avatarColorId === opt.id && (
-                      <Check size={18} className={opt.id === "white" ? "text-black" : "text-white"} strokeWidth={3} />
-                    )}
+                    {avatarColorId === opt.id && <Check size={18} className="text-white" strokeWidth={3} />}
                   </span>
                   <span className="text-xs text-fg-muted">{opt.name}</span>
                 </button>
               ))}
+              <label className="flex flex-col items-center gap-2 group cursor-pointer">
+                <span
+                  className="relative w-11 h-11 rounded-full flex items-center justify-center shadow-lg ring-1 ring-border group-hover:ring-2 group-hover:ring-fg-subtle transition-all overflow-hidden"
+                  style={{
+                    backgroundImage:
+                      avatarColorId === CUSTOM_THEME_ID
+                        ? `linear-gradient(135deg, ${avatarCustomColor}, ${avatarCustomColor})`
+                        : "conic-gradient(from 180deg, #e0483c, #f3c969, #059669, #2563eb, #7c5cff, #db2777, #e0483c)",
+                  }}
+                >
+                  {avatarColorId === CUSTOM_THEME_ID ? (
+                    <Check size={18} className="text-black" strokeWidth={3} />
+                  ) : (
+                    <Droplet size={18} className="text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]" />
+                  )}
+                  <input
+                    type="color"
+                    value={avatarCustomColor}
+                    onChange={(e) => setAvatarCustomColor(e.target.value)}
+                    className="absolute inset-0 opacity-0 cursor-pointer"
+                    aria-label="Choose a custom avatar color"
+                  />
+                </span>
+                <span className="text-xs text-fg-muted">Custom</span>
+              </label>
             </div>
           </div>
         </div>

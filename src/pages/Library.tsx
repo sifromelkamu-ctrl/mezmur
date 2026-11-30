@@ -154,8 +154,8 @@ export default function Library() {
   const { user } = useAuth();
   const { playTrack } = usePlayer();
   const { favorites } = useFavorites();
-  const { avatarColorId } = useTheme();
-  const avatarColor = getAvatarColor(avatarColorId);
+  const { avatarColorId, avatarCustomColor } = useTheme();
+  const avatarColor = getAvatarColor(avatarColorId, avatarCustomColor);
   const [searchParams] = useSearchParams();
   const initialFilter = searchParams.get("filter");
   const [filter, setFilter] = useState<Filter>(
