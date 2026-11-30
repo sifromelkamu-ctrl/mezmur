@@ -192,16 +192,15 @@
   --color-accent-sky: #31d7ff;
   /* Neutral gray base (not navy-tinted), stepped so each surface is
      actually distinguishable from the one under it: panel (38) recedes
-     below base (51), elevated (68) and elevated-hover (85) lift above it —
-     three even ~17-unit steps. Previously base/panel sat only 5 units
-     apart (51/46) against two much bigger steps elsewhere (then +15, +11),
-     which read as flat/muddy — panels and cards barely separated from the
-     page behind them — while the lift from base to elevated felt like an
-     uneven jump by comparison. */
+     below base (51); elevated (77) and elevated-hover (95) lift well above
+     it, a +26/+18 jump rather than the previous even ~17-unit steps —
+     cards were still reading as barely-separated from the page behind them
+     at +17, the same "everything looks like one" problem fixed for Deep
+     Dark below by widening its own base->elevated jump the same way. */
   --color-base: #333333;
   --color-panel: #262626;
-  --color-elevated: #444444;
-  --color-elevated-hover: #555555;
+  --color-elevated: #4d4d4d;
+  --color-elevated-hover: #5f5f5f;
   --color-fg: #ffffff;
   --color-fg-muted: #9ba6b5;
   --color-fg-subtle: #6b7482;
@@ -342,8 +341,8 @@ input:-webkit-autofill:focus {
 .bible-scope {
   --color-base: #333333;
   --color-panel: #262626;
-  --color-elevated: #444444;
-  --color-elevated-hover: #555555;
+  --color-elevated: #4d4d4d;
+  --color-elevated-hover: #5f5f5f;
   --color-fg: #ffffff;
   --color-fg-muted: #a3a3a3;
   --color-fg-subtle: #737373;
