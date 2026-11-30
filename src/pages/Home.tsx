@@ -54,7 +54,11 @@ function greetingKey(): "goodMorning" | "goodAfternoon" | "goodEvening" {
 interface HomeData {
   artists: ApiArtist[];
   albums: ApiAlbum[];
+  // Only ever the up-to-12 tracks Continue Listening actually needs (see
+  // the fetch below) — never the full catalog. trackCount is the real
+  // catalog-wide total, fetched separately as a plain number.
   tracks: ApiTrack[];
+  trackCount: number;
   sermons: ApiSermon[];
   podcasts: ApiPodcast[];
   featuredBanners: ApiFeaturedBanner[];
@@ -73,6 +77,7 @@ export default function Home() {
   const [artists, setArtists] = useState<ApiArtist[]>(() => homeDataCache?.artists ?? []);
   const [albums, setAlbums] = useState<ApiAlbum[]>(() => homeDataCache?.albums ?? []);
   const [tracks, setTracks] = useState<ApiTrack[]>(() => homeDataCache?.tracks ?? []);
+  const [trackCount, setTrackCount] = useState<number>(() => homeDataCache?.trackCount ?? 0);
   const [sermons, setSermons] = useState<ApiSermon[]>(() => homeDataCache?.sermons ?? []);
   const [podcasts, setPodcasts] = useState<ApiPodcast[]>(() => homeDataCache?.podcasts ?? []);
   const [featuredBanners, setFeaturedBanners] = useState<ApiFeaturedBanner[]>(() => homeDataCache?.featuredBanners ?? []);
@@ -96,7 +101,12 @@ export default function Home() {
     Promise.allSettled([
       artistsApi.list(),
       albumsApi.list(),
-      tracksApi.list(),
+      // Continue Listening only ever needs these specific ≤12 ids — never
+      // the full catalog (that used to be the single slowest request on
+      // this whole page; see tracksApi.byIds's own comment). The catalog
+      // -wide count for the "Songs" stat tile is its own plain number.
+      tracksApi.byIds(getContinueListeningIds()),
+      tracksApi.count(),
       sermonsApi.list(),
       podcastsApi.list(),
       featuredBannersApi.list(),
@@ -104,11 +114,12 @@ export default function Home() {
       concertsApi.tracks(),
       singlesApi.list(),
     ])
-      .then(([ar, al, tr, se, po, fb, co, cat, si]) => {
+      .then(([ar, al, tr, tc, se, po, fb, co, cat, si]) => {
         const next: HomeData = {
           artists: ar.status === "fulfilled" ? ar.value : homeDataCache?.artists ?? [],
           albums: al.status === "fulfilled" ? al.value : homeDataCache?.albums ?? [],
           tracks: tr.status === "fulfilled" ? tr.value : homeDataCache?.tracks ?? [],
+          trackCount: tc.status === "fulfilled" ? tc.value.count : homeDataCache?.trackCount ?? 0,
           sermons: se.status === "fulfilled" ? se.value : homeDataCache?.sermons ?? [],
           podcasts: po.status === "fulfilled" ? po.value : homeDataCache?.podcasts ?? [],
           featuredBanners: fb.status === "fulfilled" ? fb.value : homeDataCache?.featuredBanners ?? [],
@@ -120,6 +131,7 @@ export default function Home() {
         setArtists(next.artists);
         setAlbums(next.albums);
         setTracks(next.tracks);
+        setTrackCount(next.trackCount);
         setSermons(next.sermons);
         setPodcasts(next.podcasts);
         setFeaturedBanners(next.featuredBanners);
@@ -212,15 +224,21 @@ export default function Home() {
     [playTrack]
   );
 
-  // Instantly starts a randomized queue from the whole library — no
-  // confirmation, no navigation, just play. Turns shuffle mode on (if it
-  // isn't already) so every subsequent skip keeps picking randomly too.
-  const shufflePlay = useCallback(() => {
-    if (tracks.length === 0) return;
+  // Starts a randomized queue from the whole library — no confirmation, no
+  // navigation, just play. Turns shuffle mode on (if it isn't already) so
+  // every subsequent skip keeps picking randomly too. The full catalog is
+  // fetched here, on demand, the moment this is actually tapped — not
+  // during Home's own load (see the ids-only/count-only fetch above): a
+  // real feature, used rarely, briefly fetching ~2900 tracks beats every
+  // single Home visit paying that cost whether shuffle is ever tapped or
+  // not.
+  const shufflePlay = useCallback(async () => {
+    const library = await tracksApi.list().catch(() => []);
+    if (library.length === 0) return;
     if (!shuffle) toggleShuffle();
-    const randomTrack = tracks[Math.floor(Math.random() * tracks.length)];
-    playTrack(randomTrack, tracks);
-  }, [tracks, shuffle, toggleShuffle, playTrack]);
+    const randomTrack = library[Math.floor(Math.random() * library.length)];
+    playTrack(randomTrack, library);
+  }, [shuffle, toggleShuffle, playTrack]);
 
   // The Home hero carousel is a hand-curated collection (Settings -> Home
   // Featured Banner) — it never falls back to "newest" or "recently
@@ -248,7 +266,7 @@ export default function Home() {
   );
 
   const quickActions: QuickAction[] = [
-    { id: "trending", label: t("trending"), count: `${tracks.length} Songs`, icon: Flame, onClick: () => navigate("/songs") },
+    { id: "trending", label: t("trending"), count: `${trackCount} Songs`, icon: Flame, onClick: () => navigate("/songs") },
     {
       id: "new",
       label: t("newReleases"),

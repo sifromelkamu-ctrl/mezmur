@@ -469,6 +469,14 @@ export const tracksApi = {
   byMood: (mood: string) => request<ApiTrack[]>(`/tracks?mood=${encodeURIComponent(mood)}`),
   byLanguage: (language: string) => request<ApiTrack[]>(`/tracks?language=${encodeURIComponent(language)}`),
   byEra: (era: "classic" | "new") => request<ApiTrack[]>(`/tracks?era=${era}`),
+  // A handful of specific tracks by id (Home's Continue Listening — see its
+  // own comment on why this must never fall back to fetching the whole
+  // catalog) — empty array short-circuits locally since `ids=` with nothing
+  // after it would otherwise ask the server for a meaningless empty filter.
+  byIds: (ids: string[]) => (ids.length === 0 ? Promise.resolve([]) : request<ApiTrack[]>(`/tracks?ids=${ids.join(",")}`)),
+  // Catalog-wide count — see server route's own comment on why this exists
+  // instead of fetching the full listing just to read its .length.
+  count: () => request<{ count: number }>("/tracks/count"),
   recordPlay: (id: string) => request<void>(`/tracks/${id}/play`, { method: "POST" }),
   update: (id: string, input: TrackMetadataInput) =>
     request<ApiTrack>(`/tracks/${id}`, { method: "PATCH", body: JSON.stringify(input) }),

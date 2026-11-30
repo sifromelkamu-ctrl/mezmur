@@ -14,11 +14,25 @@ async function canEditOwned(userId: string, ownerId: string | null): Promise<boo
 }
 
 // GET /api/tracks - catalog tracks (belonging to non-user-owned artists),
-// optionally filtered by ?mood=, ?language=, or ?era=classic|new
+// optionally filtered by ?mood=, ?language=, ?era=classic|new, or ?ids=
+// (comma-separated — Home's Continue Listening resolves its handful of
+// recently-played ids this way instead of ever fetching the whole catalog;
+// see lib/recentlyPlayed.ts's own 12-id cap). ids bypasses mood/language/era
+// entirely — a direct "give me exactly these, if they're real catalog
+// tracks" lookup, same ownership/concert scope as every other mode so a
+// stale/foreign id just silently doesn't resolve rather than needing its
+// own validation path.
 router.get("/", async (req, res) => {
   const mood = typeof req.query.mood === "string" ? req.query.mood : undefined;
   const language = typeof req.query.language === "string" ? req.query.language : undefined;
   const era = typeof req.query.era === "string" ? req.query.era : undefined;
+  const ids =
+    typeof req.query.ids === "string"
+      ? req.query.ids
+          .split(",")
+          .map((id) => id.trim())
+          .filter(Boolean)
+      : undefined;
   const ERA_CUTOFF_YEAR = 2023;
   // "new" means newly posted to Mezmur (sorted by createdAt), not a
   // manually-curated content-year cutoff — an old recording imported today
@@ -41,6 +55,7 @@ router.get("/", async (req, res) => {
       // check untouched.
       NOT: { album: { albumType: "live" } },
       isConcertSong: false,
+      ...(ids ? { id: { in: ids } } : {}),
       ...(mood ? { moods: { has: mood } } : {}),
       ...(language ? { language: { equals: language, mode: "insensitive" } } : {}),
       ...(era === "classic" ? { album: { year: { lt: ERA_CUTOFF_YEAR } } } : {}),
@@ -50,6 +65,21 @@ router.get("/", async (req, res) => {
     ...(era === "new" ? { take: NEW_RELEASES_LIMIT } : {}),
   });
   res.json(tracks.map((t) => toTrackDTO(t)));
+});
+
+// GET /api/tracks/count - total catalog size, same scope as the plain
+// listing above. Home's "N Songs" stat used to get this by fetching and
+// counting the full listing (2878+ full track+artist+album objects just to
+// read .length) — a plain count() needs none of that row hydration.
+router.get("/count", async (_req, res) => {
+  const count = await prisma.track.count({
+    where: {
+      OR: [{ artist: { ownerId: null } }, { artistId: null }],
+      NOT: { album: { albumType: "live" } },
+      isConcertSong: false,
+    },
+  });
+  res.json({ count });
 });
 
 // GET /api/tracks/trending - most played tracks across all users
