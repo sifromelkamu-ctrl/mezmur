@@ -1,4 +1,4 @@
-import { ALargeSmall, Bell, BookOpenText, ChevronDown, Languages, Moon, Palette, Sun, Type, X } from "lucide-react";
+import { ALargeSmall, Bell, BookOpenText, ChevronDown, Languages, Moon, MoonStar, Palette, Sun, Type, X } from "lucide-react";
 import { useState, type ComponentType, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { BIBLE_SLEEP_TIMER_LABELS, useBibleAudio, type BibleSleepTimerOption } from "../../context/BibleAudioContext";
@@ -295,7 +295,16 @@ export default function BibleSettingsModal({
               }`}
             >
               <Moon size={14} />
-              Dark
+              Gray
+            </button>
+            <button
+              onClick={() => setMode("deep-dark")}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-md font-semibold text-sm border transition-colors ${
+                mode === "deep-dark" ? SELECTED : UNSELECTED
+              }`}
+            >
+              <MoonStar size={14} />
+              Deep Dark
             </button>
           </div>
         </Section>
