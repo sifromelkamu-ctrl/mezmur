@@ -14,9 +14,14 @@ interface LoginStepProps {
   // have shown, rather than a dead-end "email not confirmed" error with no
   // way to actually get verified.
   onNeedsVerification: (target: { email?: string; phone?: string }) => void;
+  // Mirrors EntryStep's own "Already have an account? Log in" link, just
+  // reversed — someone who landed here by mistake (or changed their mind)
+  // shouldn't have to hit the header's back button to find their way to
+  // sign-up.
+  onSignUp: () => void;
 }
 
-export default function LoginStep({ onForgotPassword, onNeedsVerification }: LoginStepProps) {
+export default function LoginStep({ onForgotPassword, onNeedsVerification, onSignUp }: LoginStepProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -45,38 +50,64 @@ export default function LoginStep({ onForgotPassword, onNeedsVerification }: Log
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3 flex-1">
-      <div className="relative">
-        <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-fg-subtle pointer-events-none" />
-        <TextField
-          type="email"
-          required
-          autoComplete="email"
-          placeholder="Email address"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="pl-11 pr-4 py-3 text-base w-full"
-        />
-      </div>
+    <form onSubmit={handleSubmit} className="flex flex-col flex-1">
+      <div className="flex-1 flex flex-col justify-center gap-4">
+        <div>
+          <label htmlFor="login-email" className="block text-xs font-semibold text-fg-muted uppercase tracking-wide mb-1.5">
+            Email
+          </label>
+          <div className="relative">
+            <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-fg-subtle pointer-events-none" />
+            <TextField
+              id="login-email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="pl-11 pr-4 py-3 text-base w-full"
+            />
+          </div>
+        </div>
 
-      <PasswordField value={password} onChange={setPassword} placeholder="Password" autoComplete="current-password" />
+        <div>
+          <label htmlFor="login-password" className="block text-xs font-semibold text-fg-muted uppercase tracking-wide mb-1.5">
+            Password
+          </label>
+          <PasswordField
+            id="login-password"
+            value={password}
+            onChange={setPassword}
+            placeholder="Password"
+            autoComplete="current-password"
+          />
+          <button
+            type="button"
+            onClick={onForgotPassword}
+            className="text-sm text-fg-muted hover:text-fg transition-colors text-left mt-2"
+          >
+            Forgot password?
+          </button>
+        </div>
+
+        {error && <p className="text-sm text-accent-red">{error}</p>}
+
+        <button
+          type="submit"
+          disabled={submitting || !email || !password}
+          className="bg-brand text-black font-bold rounded-full py-3.5 text-sm hover:scale-[1.02] active:scale-[0.98] transition-transform disabled:opacity-50 disabled:hover:scale-100 shadow-lg shadow-brand/20"
+        >
+          {submitting ? "Logging in..." : "Log In"}
+        </button>
+      </div>
 
       <button
         type="button"
-        onClick={onForgotPassword}
-        className="text-sm text-fg-muted hover:text-fg transition-colors text-left -mt-1"
+        onClick={onSignUp}
+        className="text-sm text-fg-muted hover:text-fg transition-colors text-center py-2"
       >
-        Forgot password?
-      </button>
-
-      {error && <p className="text-sm text-accent-red">{error}</p>}
-
-      <button
-        type="submit"
-        disabled={submitting || !email || !password}
-        className="mt-2 bg-brand text-black font-bold rounded-full py-3.5 text-sm hover:scale-[1.02] active:scale-[0.98] transition-transform disabled:opacity-50 disabled:hover:scale-100 shadow-lg shadow-brand/20"
-      >
-        {submitting ? "Logging in..." : "Log In"}
+        Don't have an account? <span className="font-semibold text-fg">Sign up</span>
       </button>
     </form>
   );

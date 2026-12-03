@@ -94,6 +94,7 @@ export default function Auth() {
       {step === "login" && (
         <LoginStep
           onForgotPassword={() => setStep("forgot-password")}
+          onSignUp={() => setStep("email-signup")}
           onNeedsVerification={(target) => {
             setPending({ username: "", ...target });
             setStep(target.phone ? "verify-phone" : "verify-email");

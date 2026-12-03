@@ -3,6 +3,7 @@ import { useState } from "react";
 import TextField from "../form/TextField";
 
 interface PasswordFieldProps {
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -10,6 +11,7 @@ interface PasswordFieldProps {
 }
 
 export default function PasswordField({
+  id,
   value,
   onChange,
   placeholder = "Password",
@@ -21,6 +23,7 @@ export default function PasswordField({
     <div className="relative">
       <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-fg-subtle pointer-events-none" />
       <TextField
+        id={id}
         type={visible ? "text" : "password"}
         required
         autoComplete={autoComplete}
