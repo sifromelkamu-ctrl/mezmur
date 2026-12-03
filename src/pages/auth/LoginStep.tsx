@@ -51,7 +51,15 @@ export default function LoginStep({ onForgotPassword, onNeedsVerification, onSig
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col flex-1">
-      <div className="flex-1 flex flex-col justify-center gap-4">
+      {/* Top-anchored, not vertically centered — same as every other auth
+          step (EmailSignUpStep, SetNewPasswordStep). Centering looks nicer
+          with the keyboard closed, but AuthShell's h-dvh frame genuinely
+          shrinks when the keyboard opens (the WebView itself resizes), so a
+          centered block visibly jumps to a new center each time — pinning
+          it to the top means opening the keyboard only ever shrinks empty
+          space below, never moves the fields someone's actively typing
+          into. */}
+      <div className="flex-1 flex flex-col gap-4 pt-2">
         <div>
           <label htmlFor="login-email" className="block text-xs font-semibold text-fg-muted uppercase tracking-wide mb-1.5">
             Email
