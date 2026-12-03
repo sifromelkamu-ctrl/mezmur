@@ -19,17 +19,17 @@ export default function EntryStep({ onChooseEmail, onLogin }: EntryStepProps) {
 
       <div className="flex flex-col gap-3">
         <p className="text-xs font-semibold text-fg-subtle uppercase tracking-wide text-center mb-1">
-          Create your account
+          Log in to continue
         </p>
         <button
           onClick={() => {
             haptics.light();
-            onChooseEmail();
+            onLogin();
           }}
           className="flex items-center justify-center gap-2.5 bg-brand text-black font-bold rounded-full py-3.5 text-sm hover:scale-[1.02] active:scale-[0.98] transition-transform shadow-lg shadow-brand/20"
         >
           <Mail size={18} />
-          Sign up with Email
+          Log In
         </button>
 
         <div className="flex items-center gap-3 my-1">
@@ -38,8 +38,8 @@ export default function EntryStep({ onChooseEmail, onLogin }: EntryStepProps) {
           <span className="h-px flex-1 bg-border" />
         </div>
 
-        <button onClick={onLogin} className="text-sm text-fg-muted hover:text-fg transition-colors text-center py-2">
-          Already have an account? <span className="font-semibold text-fg">Log in</span>
+        <button onClick={onChooseEmail} className="text-sm text-fg-muted hover:text-fg transition-colors text-center py-2">
+          Don't have an account? <span className="font-semibold text-fg">Sign up</span>
         </button>
       </div>
     </div>
